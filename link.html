@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Logistics Document Portal</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        // Define the state logic BEFORE loading Alpine.js
+        function portalState() {
+            return {
+                isAuthenticated: false,
+                loading: false,
+                otp: ['', '', '', '', '', ''],
+                shipmentData: {
+                    vehicleNumber: "KA-01-HG-8829",
+                    driverName: "Rajesh Kumar",
+                    route: "Bangalore → Mumbai",
+                    eta: "Oct 24, 2023",
+                    status: "In Transit",
+                    consignments: [
+                        { id: "CON-99102", customer: "Retail Corp India", invoiceNo: "INV/23/0881", ewayBillNo: "1214 5562 9901", value: "₹4,50,000" },
+                        { id: "CON-99103", customer: "Global Logistics Ltd", invoiceNo: "INV/23/0885", ewayBillNo: "1214 5562 9905", value: "₹1,20,500" }
+                    ]
+                },
+                init() {
+                    this.initLucide();
+                },
+                initLucide() {
+                    // Small delay to ensure DOM is ready for Lucide to swap icons
+                    setTimeout(() => {
+                        if (window.lucide) {
+                            window.lucide.createIcons();
+                        }
+                    }, 50);
+                },
+                handleOtp(e, index) {
+                    if (e.target.value.length === 1 && index < 5) {
+                        e.target.parentElement.querySelectorAll('input')[index + 1].focus();
+                    }
+                },
+                handleBackspace(e, index) {
+                    if (e.key === 'Backspace' && !e.target.value && index > 0) {
+                        e.target.parentElement.querySelectorAll('input')[index - 1].focus();
+                    }
+                },
+                verify() {
+                    this.loading = true;
+                    // Simulate API verification delay
+                    setTimeout(() => {
+                        this.isAuthenticated = true;
+                        this.loading = false;
+                        // Re-run Lucide for icons in the main portal view
+                        this.initLucide();
+                    }, 800);
+                }
+            }
+        }
+    </script>
+
+    <!-- Alpine.js with defer attribute (Best practice for v3) -->
+    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    <style>
+        [x-cloak] { display: none !important; }
+        .otp-input:focus { border-color: #2563eb; outline: none; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1); }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased" x-data="portalState()">
+
+    <!-- Login/OTP Screen -->
+    <div x-show="!isAuthenticated" x-cloak class="min-h-screen flex items-center justify-center p-4">
+        <div class="max-w-md w-full bg-white rounded-2xl shadow-xl p-8 border border-slate-100">
+            <div class="flex flex-col items-center text-center mb-8">
+                <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mb-4">
+                    <i data-lucide="shield-check" class="w-8 h-8 text-blue-600"></i>
+                </div>
+                <h1 class="text-2xl font-bold text-slate-900">Document Security</h1>
+                <p class="text-slate-500 mt-2">Enter the 6-digit code sent to your registered mobile number to access shipment documents.</p>
+            </div>
+
+            <div class="flex justify-between gap-2 mb-8">
+                <template x-for="(i, index) in 6" :key="index">
+                    <input 
+                        type="text" 
+                        maxlength="1" 
+                        class="w-12 h-14 border-2 rounded-xl text-center text-xl font-bold bg-slate-50 otp-input"
+                        @input="handleOtp($event, index)"
+                        @keydown.backspace="handleBackspace($event, index)"
+                    >
+                </template>
+            </div>
+
+            <button 
+                @click="verify()" 
+                :disabled="loading"
+                class="w-full py-4 rounded-xl font-semibold text-white transition-all bg-blue-600 hover:bg-blue-700 shadow-lg shadow-blue-200 disabled:bg-slate-300"
+            >
+                <span x-show="!loading">Access Documents</span>
+                <span x-show="loading">Verifying...</span>
+            </button>
+            
+            <p class="text-center text-sm text-slate-400 mt-6">
+                Didn't receive the code? <button class="text-blue-600 font-medium">Resend</button>
+            </p>
+        </div>
+    </div>
+
+    <!-- Main Portal Screen -->
+    <div x-show="isAuthenticated" x-cloak>
+        <!-- Header -->
+        <header class="bg-white border-b border-slate-200 sticky top-0 z-10">
+            <div class="max-w-5xl mx-auto px-4 py-4 flex justify-between items-center">
+                <div class="flex items-center gap-3">
+                    <div class="bg-blue-600 p-2 rounded-lg text-white">
+                        <i data-lucide="truck" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-lg leading-none">SwiftLogistics</h2>
+                        <span class="text-xs text-slate-500">Document Portal</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 px-3 py-1 bg-green-50 text-green-700 rounded-full text-sm font-medium border border-green-100">
+                    <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                    Verified Access
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-5xl mx-auto px-4 py-6 md:py-8">
+            <!-- Vehicle Summary -->
+            <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden mb-8">
+                <div class="bg-slate-900 px-6 py-4 flex flex-wrap justify-between items-center gap-4">
+                    <div class="flex items-center gap-4 text-white">
+                        <div class="text-3xl font-black tracking-tighter" x-text="shipmentData.vehicleNumber"></div>
+                        <div class="h-8 w-px bg-slate-700 hidden sm:block"></div>
+                        <div class="hidden sm:block">
+                            <p class="text-slate-400 text-xs uppercase font-bold">Driver</p>
+                            <p class="text-sm font-medium" x-text="shipmentData.driverName"></p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 bg-blue-500/20 text-blue-300 px-3 py-1.5 rounded-lg text-sm font-semibold border border-blue-500/30" x-text="shipmentData.status"></div>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-100 p-6">
+                    <div class="flex items-start gap-3 pb-4 md:pb-0 md:pr-4">
+                        <i data-lucide="map-pin" class="text-slate-400 w-5 h-5 mt-1"></i>
+                        <div>
+                            <p class="text-xs text-slate-500 font-medium uppercase">Route</p>
+                            <p class="text-sm font-bold" x-text="shipmentData.route"></p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-3 py-4 md:py-0 md:px-4">
+                        <i data-lucide="calendar" class="text-slate-400 w-5 h-5 mt-1"></i>
+                        <div>
+                            <p class="text-xs text-slate-500 font-medium uppercase">Expected Arrival</p>
+                            <p class="text-sm font-bold" x-text="shipmentData.eta"></p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-3 pt-4 md:pt-0 md:pl-4">
+                        <i data-lucide="file-text" class="text-slate-400 w-5 h-5 mt-1"></i>
+                        <div>
+                            <p class="text-xs text-slate-500 font-medium uppercase">Shipments</p>
+                            <p class="text-sm font-bold"><span x-text="shipmentData.consignments.length"></span> Active Orders</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Search & List -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
+                <h3 class="text-xl font-bold">Consignments</h3>
+                <div class="relative">
+                    <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4"></i>
+                    <input type="text" placeholder="Search Invoice..." class="pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-xl w-full md:w-64 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+            </div>
+
+            <div class="space-y-6">
+                <template x-for="(item, idx) in shipmentData.consignments" :key="idx">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden hover:border-blue-200 transition-colors">
+                        <div class="p-5 border-b border-slate-50 flex flex-wrap justify-between items-center gap-4">
+                            <div class="flex items-center gap-3">
+                                <div class="bg-blue-50 text-blue-600 w-10 h-10 rounded-xl flex items-center justify-center font-bold" x-text="idx + 1"></div>
+                                <div>
+                                    <h4 class="font-bold text-slate-800" x-text="item.customer"></h4>
+                                    <p class="text-xs text-slate-500" x-text="'ID: ' + item.id + ' • ' + item.value"></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2">
+                            <!-- Invoice -->
+                            <div class="p-5 border-b md:border-b-0 md:border-r border-slate-100 flex items-center justify-between">
+                                <div class="flex items-center gap-4">
+                                    <div class="bg-indigo-50 p-2 rounded-lg text-indigo-600"><i data-lucide="file-text"></i></div>
+                                    <div>
+                                        <p class="text-xs text-slate-500 font-medium">Tax Invoice</p>
+                                        <p class="font-bold text-slate-900" x-text="item.invoiceNo"></p>
+                                    </div>
+                                </div>
+                                <div class="flex gap-2 text-slate-400">
+                                    <button class="p-2 hover:text-blue-600 hover:bg-blue-50 rounded-lg"><i data-lucide="external-link"></i></button>
+                                    <button class="p-2 hover:text-blue-600 hover:bg-blue-50 rounded-lg"><i data-lucide="download"></i></button>
+                                </div>
+                            </div>
+                            <!-- E-Way -->
+                            <div class="p-5 flex items-center justify-between">
+                                <div class="flex items-center gap-4">
+                                    <div class="bg-amber-50 p-2 rounded-lg text-amber-600"><i data-lucide="shield-check"></i></div>
+                                    <div>
+                                        <p class="text-xs text-slate-500 font-medium">E-Way Bill</p>
+                                        <p class="font-bold text-slate-900" x-text="item.ewayBillNo"></p>
+                                    </div>
+                                </div>
+                                <div class="flex gap-2 text-slate-400">
+                                    <button class="p-2 hover:text-blue-600 hover:bg-blue-50 rounded-lg"><i data-lucide="external-link"></i></button>
+                                    <button class="p-2 hover:text-blue-600 hover:bg-blue-50 rounded-lg"><i data-lucide="download"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+
+            <div class="mt-12 p-6 bg-slate-900 rounded-2xl text-white text-center">
+                <h4 class="text-lg font-bold mb-2">Need All Documents?</h4>
+                <button class="px-8 py-3 bg-white text-slate-900 rounded-xl font-bold inline-flex items-center gap-2">
+                    <i data-lucide="download" class="w-5 h-5"></i> Download Full Batch
+                </button>
+            </div>
+        </main>
+    </div>
+</body>
+</html>
